@@ -8,9 +8,9 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
-  "version": "0.2.1",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "version": "0.2.4",
   "icons": [
     {
       "src": "static/icons/icon-192.png",

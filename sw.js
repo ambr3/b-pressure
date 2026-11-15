@@ -20,7 +20,7 @@
  *     they hard-reload: new hashes, old bytes.
  */
 
-const VERSION = "0.2.1";
+const VERSION = "0.2.4";
 const CACHE_PREFIX = "seclusa-bp-";
 const CACHE = `${CACHE_PREFIX}v${VERSION}`;
 const LEGACY_CACHES = [
@@ -46,7 +46,6 @@ const PRECACHE = [
   "./static/css/app.css?v=" + VERSION,
   "./static/js/theme-boot.js?v=" + VERSION,
   "./static/js/theme.js?v=" + VERSION,
-  "./static/js/theme-sheet.js?v=" + VERSION,
   "./static/js/store.js?v=" + VERSION,
   "./static/js/seclusa-backup.js?v=" + VERSION,
   "./static/js/bp.js?v=" + VERSION,

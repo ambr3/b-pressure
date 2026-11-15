@@ -78,7 +78,7 @@
     var stored = readJSON(KEY_SETTINGS, {});
     if (!stored || typeof stored !== "object") stored = {};
     return {
-      theme: stored.theme === "light" || stored.theme === "dark" ? stored.theme : "system"
+      theme: stored.theme === "light" ? "light" : "dark"
     };
   }
 
@@ -100,11 +100,10 @@
   }
 
   function setTheme(theme) {
-    var value = theme === "light" || theme === "dark" ? theme : "system";
+    var value = theme === "light" ? "light" : "dark";
     setSettings({ theme: value });
     try {
-      if (value === "system") window.localStorage.removeItem(KEY_THEME);
-      else window.localStorage.setItem(KEY_THEME, value);
+      window.localStorage.setItem(KEY_THEME, value);
     } catch (err) {
       writeRaw(KEY_THEME, value);
     }
@@ -121,8 +120,13 @@
 
   function cleanNote(value) {
     return String(value == null ? "" : value)
-      .replace(/[\r\n\t\x00-\x1f\x7f]/g, " ")
+      .replace(/[\r\n\t\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, " ")
       .slice(0, MAX_NOTE);
+  }
+
+  function readingSig(r) {
+    return r.ts + "|" + r.systolic + "|" + r.diastolic + "|" +
+      (r.pulse == null ? "" : r.pulse) + "|" + (r.note || "");
   }
 
   function mintId(ts) {
@@ -148,7 +152,7 @@
     var pulse = r.pulse == null || r.pulse === "" ? null : Number(r.pulse);
     if (pulse !== null && (!isFinite(pulse) || Math.round(pulse) !== pulse || pulse < 20 || pulse > 250)) return null;
     var ts = Number(r.ts);
-    if (!isFinite(ts) || ts <= 0) ts = Date.now();
+    if (!isFinite(ts) || ts <= 0) return null;
     var id = String(r.id || "");
     if (/[^\w-]/.test(id)) id = "";
     id = id.slice(0, 64);
@@ -181,7 +185,7 @@
     var changed = false;
     for (var i = 0; i < value.length; i++) {
       var c = cleanReading(value[i]);
-      if (!c) {
+      if (!c || isFuture(c.ts)) {
         changed = true;
         continue;
       }
@@ -195,7 +199,19 @@
       out = out.slice(0, MAX_READINGS);
       changed = true;
     }
-    if (changed) writeJSON(KEY_READINGS, out);
+    if (changed && !writeJSON(KEY_READINGS, out)) {
+      // Disk rejected the repair — show only rows that already match storage shape.
+      var safe = [];
+      var seen = Object.create(null);
+      for (var j = 0; j < value.length; j++) {
+        var row = cleanReading(value[j]);
+        if (!row || isFuture(row.ts) || !row.id || seen[row.id]) continue;
+        seen[row.id] = true;
+        safe.push(row);
+      }
+      safe.sort(function (a, b) { return b.ts - a.ts; });
+      return safe.slice(0, MAX_READINGS);
+    }
     return out;
   }
 
@@ -205,7 +221,7 @@
     var taken = Object.create(null);
     for (var i = 0; i < list.length; i++) {
       var c = cleanReading(list[i]);
-      if (!c) continue;
+      if (!c || isFuture(c.ts)) continue;
       c.id = uniqueId(c.id, taken, c.ts);
       cleaned.push(c);
     }
@@ -221,9 +237,10 @@
     if (isFuture(c.ts)) return { added: false, future: true };
     var list = getReadings();
     var taken = Object.create(null);
+    var sig = readingSig(c);
     for (var i = 0; i < list.length; i++) {
       taken[list[i].id] = true;
-      if (list[i].ts === c.ts && list[i].systolic === c.systolic && list[i].diastolic === c.diastolic && list[i].pulse === c.pulse) {
+      if (readingSig(list[i]) === sig) {
         return { added: false, duplicate: true };
       }
     }
@@ -253,14 +270,14 @@
     var sigs = Object.create(null);
     for (var i = 0; i < list.length; i++) {
       ids[list[i].id] = true;
-      sigs[list[i].ts + "|" + list[i].systolic + "|" + list[i].diastolic + "|" + (list[i].pulse == null ? "" : list[i].pulse)] = true;
+      sigs[readingSig(list[i])] = true;
     }
     var fresh = [];
     var skipped = 0;
     for (var j = 0; j < incoming.length; j++) {
       var c = cleanReading(incoming[j]);
       if (!c || isFuture(c.ts)) { skipped++; continue; }
-      var sig = c.ts + "|" + c.systolic + "|" + c.diastolic + "|" + (c.pulse == null ? "" : c.pulse);
+      var sig = readingSig(c);
       if (sigs[sig]) { skipped++; continue; }
       c.id = uniqueId(ids[c.id] ? "" : c.id, ids, c.ts);
       fresh.push(c);

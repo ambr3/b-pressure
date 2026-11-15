@@ -325,13 +325,13 @@ test("importReadings drops invalid entries", () => {
   assert.equal(res.skipped, 1);
 });
 
-test("readings dated in the future are kept on read and rejected on add", () => {
+test("readings dated in the future are dropped on read and rejected on add", () => {
   const Store = loadStore(makeStorage(false));
   const later = Date.now() + 3 * 24 * 60 * 60 * 1000;
   Store.setReadings([{ systolic: 120, diastolic: 80, ts: later }]);
-  assert.equal(Store.getReadings().length, 1);
+  assert.equal(Store.getReadings().length, 0);
   assert.equal(Store.addReading({ systolic: 120, diastolic: 80, ts: later }).future, true);
-  assert.equal(Store.getReadings().length, 1);
+  assert.equal(Store.getReadings().length, 0);
 });
 
 test("importReadings rejects future timestamps", () => {

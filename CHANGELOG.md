@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.4] - 2026-11-15
+
+- Form vitals row: equal-width columns, shorter labels, clearer spacing.
+- Future-dated readings dropped on load; invalid timestamps rejected; note included in duplicate checks.
+- Repair writes that fail no longer diverge the UI from disk; delete failures toast; Escape leaves password dialog alone.
+- Multi-tab refresh on `storage` / visibility; encrypted save uses the prepared MIME type.
+- Manifest splash colours match Instrument; unused `theme-sheet.js` removed.
+
+## [0.2.3] - 2026-11-15
+
+- Theme uses `seclusa-instrument`: Instrument (dark) / Dual (light) only — no System mode, no background swatches.
+- Theme boot and theme.js from the instrument template (dark + orange lines / light + white sheet).
+
+## [0.2.2] - 2026-11-15
+
+- Instrument-panel look: warm Seclusa mark, monospace readings, outline primary actions, frosted chrome.
+- Sheet hardening from Convert: inert when closed, Tab trap, Trusted Types (no HTML string sinks).
+
 ## [0.2.1] - 2026-11-14
 
 - Opaque iOS home-screen status bar (`apple-mobile-web-app-status-bar-style` = black).

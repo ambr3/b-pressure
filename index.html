@@ -1,28 +1,27 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark" data-bg="grid">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Log blood pressure readings on this device and see the average. Nothing is sent anywhere.">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0a0a0a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Seclusa BP">
-  <meta name="version" content="0.2.1">
+  <meta name="version" content="0.2.4">
   <!--
     Permissions-Policy in a <meta> tag is inert. Browsers only honour it as a
     response header. GitHub Pages cannot set that header; intent stays here.
   -->
   <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; require-trusted-types-for 'script'">
   <title>Seclusa BP</title>
-  <script src="static/js/theme-boot.js?v=0.2.1" integrity="sha256-E/PvMsNr6tC8WB/q3WFsxrnJoDJre1/C/N/Ek9zkujM=" crossorigin="anonymous"></script>
-  <link rel="stylesheet" href="static/css/seclusa-base.css?v=0.2.1" integrity="sha256-f+E+oQnmDcG/dNMIMXyHIzyiKG6uhYDjCI4kO2n7gSs=" crossorigin="anonymous">
-  <link rel="stylesheet" href="static/css/app.css?v=0.2.1" integrity="sha256-pgqWnD+wf+VrACdrn/RWzJk/GgQq0ZPzrOzNEd2AgWQ=" crossorigin="anonymous">
+  <script src="static/js/theme-boot.js?v=0.2.4" integrity="sha256-EimY5pZA5fKSG2OStFbAWvB3YitXG9ND8JLBFSZkUIk=" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="static/css/seclusa-base.css?v=0.2.4" integrity="sha256-f+E+oQnmDcG/dNMIMXyHIzyiKG6uhYDjCI4kO2n7gSs=" crossorigin="anonymous">
+  <link rel="stylesheet" href="static/css/app.css?v=0.2.4" integrity="sha256-mC2EcKOsV4rlWslzneJeGJYAgPFRMbS8MfAaq6dR8/M=" crossorigin="anonymous">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="static/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="static/icons/icon-192.png">
@@ -30,7 +29,7 @@
 <body>
 <header class="topbar">
   <div class="topbar-row">
-    <h1 class="brand">Seclusa BP</h1>
+    <h1 class="brand"><span class="brand-mark">Seclusa</span> BP</h1>
   </div>
 </header>
 <main class="wrap">
@@ -40,18 +39,19 @@
     <form id="reading-form" class="form" autocomplete="off">
       <div class="fieldrow">
         <label class="field">
-          <span class="field-label">Systolic (mmHg)</span>
-          <input type="number" id="f-sys" inputmode="numeric" min="40" max="300" step="1" required>
+          <span class="field-label">Systolic</span>
+          <input type="number" id="f-sys" inputmode="numeric" min="40" max="300" step="1" required aria-describedby="vitals-hint">
         </label>
         <label class="field">
-          <span class="field-label">Diastolic (mmHg)</span>
-          <input type="number" id="f-dia" inputmode="numeric" min="20" max="200" step="1" required>
+          <span class="field-label">Diastolic</span>
+          <input type="number" id="f-dia" inputmode="numeric" min="20" max="200" step="1" required aria-describedby="vitals-hint">
         </label>
         <label class="field">
-          <span class="field-label">Pulse (bpm, optional)</span>
-          <input type="number" id="f-pulse" inputmode="numeric" min="20" max="250" step="1">
+          <span class="field-label">Pulse</span>
+          <input type="number" id="f-pulse" inputmode="numeric" min="20" max="250" step="1" aria-describedby="vitals-hint">
         </label>
       </div>
+      <p class="field-hint" id="vitals-hint">mmHg · bpm optional</p>
       <label class="field">
         <span class="field-label">When</span>
         <input type="datetime-local" id="f-when">
@@ -60,7 +60,7 @@
         <span class="field-label">Note (optional)</span>
         <input type="text" id="f-note" maxlength="120">
       </label>
-      <div class="buttonrow mt12">
+      <div class="buttonrow">
         <button type="submit" class="btn primary wide" id="btn-add">Add reading</button>
       </div>
     </form>
@@ -82,35 +82,18 @@
 
 <div class="scrim" id="scrim"></div>
 
-<div class="sheet" id="sheet-theme" role="dialog" aria-modal="false" aria-label="Theme" aria-hidden="true">
+<div class="sheet" id="sheet-theme" role="dialog" aria-modal="false" aria-label="Theme" aria-hidden="true" inert>
   <div class="sheet-handle" aria-hidden="true"></div>
   <h3>Theme</h3>
-  <p class="note">Mode</p>
-  <div class="theme-mode-row" role="group" aria-label="Colour mode">
-    <button type="button" class="theme-chip" data-theme-opt="system" role="menuitemradio" aria-checked="false">System</button>
-    <button type="button" class="theme-chip" data-theme-opt="light" role="menuitemradio" aria-checked="false">Light</button>
-    <button type="button" class="theme-chip" data-theme-opt="dark" role="menuitemradio" aria-checked="false">Dark</button>
+  <p class="note">Layout</p>
+  <div class="theme-mode-row" role="radiogroup" aria-label="Layout">
+    <button type="button" class="theme-chip" data-theme-opt="dark" role="radio" aria-checked="false">Instrument</button>
+    <button type="button" class="theme-chip" data-theme-opt="light" role="radio" aria-checked="false">Dual</button>
   </div>
-  <p class="note">Background</p>
-  <div class="theme-swatches" role="group" aria-label="Background style">
-    <button type="button" class="theme-swatch" data-bg-opt="grid" aria-label="Lines" title="Orange lines" role="menuitemradio" aria-checked="false"></button>
-    <button type="button" class="theme-swatch" data-bg-opt="blue" aria-label="Blue" role="menuitemradio" aria-checked="false"></button>
-    <button type="button" class="theme-swatch" data-bg-opt="lightblue" aria-label="Light blue" role="menuitemradio" aria-checked="false"></button>
-    <button type="button" class="theme-swatch" data-bg-opt="teal" aria-label="Teal" role="menuitemradio" aria-checked="false"></button>
-    <button type="button" class="theme-swatch" data-bg-opt="green" aria-label="Green" role="menuitemradio" aria-checked="false"></button>
-    <button type="button" class="theme-swatch" data-bg-opt="yellow" aria-label="Yellow" role="menuitemradio" aria-checked="false"></button>
-    <button type="button" class="theme-swatch" data-bg-opt="orange" aria-label="Orange" role="menuitemradio" aria-checked="false"></button>
-    <button type="button" class="theme-swatch" data-bg-opt="red" aria-label="Red" role="menuitemradio" aria-checked="false"></button>
-    <button type="button" class="theme-swatch" data-bg-opt="purple" aria-label="Purple" role="menuitemradio" aria-checked="false"></button>
-    <button type="button" class="theme-swatch" data-bg-opt="black" aria-label="Black" role="menuitemradio" aria-checked="false"></button>
-    <button type="button" class="theme-swatch" data-bg-opt="white" aria-label="White" role="menuitemradio" aria-checked="false"></button>
-    <label class="theme-swatch theme-swatch-custom" id="bg-custom-swatch" data-bg-opt="custom" title="Custom colour" aria-label="Custom colour" role="menuitemradio" aria-checked="false">
-      <input type="color" id="bg-custom-picker" value="#5faff0" aria-label="Pick a custom background colour">
-    </label>
-  </div>
+  <p class="note">Instrument is the dark readout panel. Dual is the stacked cards on a white sheet.</p>
 </div>
 
-<div class="sheet" id="sheet-backup" role="dialog" aria-modal="false" aria-label="Backup" aria-hidden="true">
+<div class="sheet" id="sheet-backup" role="dialog" aria-modal="false" aria-label="Backup" aria-hidden="true" inert>
   <div class="sheet-handle" aria-hidden="true"></div>
   <h3>Backup</h3>
   <p class="note">Share or save your readings as a file, or restore from one. Nothing leaves this device unless you choose where to put the file.</p>
@@ -127,12 +110,12 @@
   <label class="row" for="f-import"><span>Restore backup</span><input type="file" id="f-import" accept="application/json,.json,.enc.json" hidden></label>
 </div>
 
-<div class="sheet" id="sheet-about" role="dialog" aria-modal="false" aria-label="About" aria-hidden="true">
+<div class="sheet" id="sheet-about" role="dialog" aria-modal="false" aria-label="About" aria-hidden="true" inert>
   <div class="sheet-handle" aria-hidden="true"></div>
   <h3>About</h3>
   <div class="about-body">
     <p class="about-title">Seclusa BP</p>
-    <p class="about-version">Version 0.2.1</p>
+    <p class="about-version">Version 0.2.4</p>
     <p>Log blood pressure on this device. No accounts, no tracking, no servers.</p>
     <h4>Licence</h4>
     <p><strong>GPL-3.0.</strong> Source: <a href="https://github.com/ambr3/b-pressure" target="_blank" rel="noopener noreferrer">github.com/ambr3/b-pressure</a>.
@@ -171,11 +154,10 @@
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="static/js/seclusa-backup.js?v=0.2.1" integrity="sha256-zrzJKccCNJjM8tCunvPoE8Bvc7auq5i10JLVdvzbAtU=" crossorigin="anonymous"></script>
-<script src="static/js/store.js?v=0.2.1" integrity="sha256-ZiDZKVxh2Nor2OR2BWaU7swdXbSMICv8mAqKUtCrOoU=" crossorigin="anonymous"></script>
-<script src="static/js/theme.js?v=0.2.1" integrity="sha256-weOLRFEaS/nnRUkdDVvhGmcAM4fj9Thpme3BzHueaeU=" crossorigin="anonymous"></script>
-<script src="static/js/theme-sheet.js?v=0.2.1" integrity="sha256-10BCQWx2HdyNVf4DZouyvEMZcln4GP/Ju184CNBxFpc=" crossorigin="anonymous"></script>
-<script src="static/js/bp.js?v=0.2.1" integrity="sha256-rWCqahv03cWL274lUkPqaqBEBX+m9j7s5Mz4NS8A6oM=" crossorigin="anonymous"></script>
-<script src="static/js/app.js?v=0.2.1" integrity="sha256-eaL9ekuVoakLGAmanxCVE0mVrbAmmNNEhd4/EzhhN2o=" crossorigin="anonymous"></script>
+<script src="static/js/seclusa-backup.js?v=0.2.4" integrity="sha256-zrzJKccCNJjM8tCunvPoE8Bvc7auq5i10JLVdvzbAtU=" crossorigin="anonymous"></script>
+<script src="static/js/store.js?v=0.2.4" integrity="sha256-z3Hx+nwKHvbV6YfwI0I1OP1a+2XQMkzXUI+UbySzaG8=" crossorigin="anonymous"></script>
+<script src="static/js/theme.js?v=0.2.4" integrity="sha256-FfQHFi+gjRJ2I3QS4v/6Y3FQt5c0+ER0smb197yOJ3k=" crossorigin="anonymous"></script>
+<script src="static/js/bp.js?v=0.2.4" integrity="sha256-rWCqahv03cWL274lUkPqaqBEBX+m9j7s5Mz4NS8A6oM=" crossorigin="anonymous"></script>
+<script src="static/js/app.js?v=0.2.4" integrity="sha256-e1Jc3D0GZnsIn+Cze4mMgZp2JvRT2uwfw2m/MaM1/7Q=" crossorigin="anonymous"></script>
 </body>
 </html>

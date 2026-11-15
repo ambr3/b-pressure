@@ -13,30 +13,76 @@
   }
 
   var openSheetId = null;
+  var SHEET_FOCUS = {
+    "sheet-theme": "theme-toggle",
+    "sheet-backup": "nav-backup",
+    "sheet-about": "nav-about"
+  };
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function sheetControls(sheet) {
+    var nodes = sheet.querySelectorAll("button, input, select, textarea, a[href], label");
+    var list = [];
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].disabled || nodes[i].hidden) continue;
+      list.push(nodes[i]);
+    }
+    return list;
+  }
+
+  function syncThemeChrome() {
+    if (window.Theme && window.Theme.paintModeChrome) window.Theme.paintModeChrome();
+    if (window.Theme && window.Theme.paintBackground) window.Theme.paintBackground();
+    var btn = $("theme-toggle");
+    if (btn) btn.setAttribute("aria-pressed", "false");
+  }
+
+  function passwordDialogOpen() {
+    var dlg = $("dlg-password");
+    return !!(dlg && dlg.open);
+  }
 
   function showSheet(id) {
-    closeSheet();
+    closeSheet({ returnFocus: false });
     openSheetId = id;
     var scrim = $("scrim");
     var sheet = $(id);
     if (scrim) scrim.classList.add("open");
     if (sheet) {
+      sheet.inert = false;
       sheet.classList.add("open");
       sheet.setAttribute("aria-hidden", "false");
+      sheet.setAttribute("aria-modal", "true");
+      if (id === "sheet-theme") syncThemeChrome();
+      var focus = sheet.querySelector("button, input, select, textarea, a[href]");
+      if (focus) focus.focus();
     }
   }
 
-  function closeSheet() {
+  function closeSheet(opts) {
+    var was = openSheetId;
     if (openSheetId) {
       var sheet = $(openSheetId);
       if (sheet) {
         sheet.classList.remove("open");
+        sheet.inert = true;
         sheet.setAttribute("aria-hidden", "true");
+        sheet.setAttribute("aria-modal", "false");
       }
     }
     openSheetId = null;
     var scrim = $("scrim");
     if (scrim) scrim.classList.remove("open");
+    if (was && (!opts || opts.returnFocus !== false)) {
+      var button = $(SHEET_FOCUS[was] || "");
+      if (button) button.focus();
+    }
   }
 
   function fmtNum(n) {
@@ -44,23 +90,30 @@
     return String(n);
   }
 
+  function avgRow(label, value, sub) {
+    var row = el("div", "avg-row");
+    row.appendChild(el("span", "avg-label", label));
+    row.appendChild(el("span", "avg-value", value));
+    if (sub) row.appendChild(el("span", "avg-sub", sub));
+    return row;
+  }
+
   function renderAverage() {
-    var el = $("average");
-    if (!el) return;
+    var mount = $("average");
+    if (!mount) return;
     var readings = window.Store.getReadings();
     var avg = window.BP.average(readings);
+    mount.replaceChildren();
     if (!avg) {
-      el.innerHTML = "<p class=\"muted nomargin\">No readings yet.</p>";
+      mount.appendChild(el("p", "muted nomargin", "No readings yet."));
       return;
     }
-    var pulseLine = avg.pulse !== null
-      ? "<div class=\"avg-row\"><span class=\"avg-label\">Pulse</span><span class=\"avg-value\">" + escapeHtml(fmtNum(avg.pulse)) + " bpm</span><span class=\"avg-sub\">(" + escapeHtml(avg.pulseCount) + " of " + escapeHtml(avg.count) + ")</span></div>"
-      : "";
-    el.innerHTML =
-      "<div class=\"avg-row\"><span class=\"avg-label\">Systolic</span><span class=\"avg-value\">" + escapeHtml(fmtNum(avg.systolic)) + " mmHg</span><span class=\"avg-sub\">" + escapeHtml(avg.minSystolic) + "–" + escapeHtml(avg.maxSystolic) + "</span></div>" +
-      "<div class=\"avg-row\"><span class=\"avg-label\">Diastolic</span><span class=\"avg-value\">" + escapeHtml(fmtNum(avg.diastolic)) + " mmHg</span><span class=\"avg-sub\">" + escapeHtml(avg.minDiastolic) + "–" + escapeHtml(avg.maxDiastolic) + "</span></div>" +
-      pulseLine +
-      "<div class=\"avg-foot\">Across " + escapeHtml(avg.count) + " reading" + (avg.count === 1 ? "" : "s") + "</div>";
+    mount.appendChild(avgRow("Systolic", fmtNum(avg.systolic) + " mmHg", avg.minSystolic + "–" + avg.maxSystolic));
+    mount.appendChild(avgRow("Diastolic", fmtNum(avg.diastolic) + " mmHg", avg.minDiastolic + "–" + avg.maxDiastolic));
+    if (avg.pulse !== null) {
+      mount.appendChild(avgRow("Pulse", fmtNum(avg.pulse) + " bpm", "(" + avg.pulseCount + " of " + avg.count + ")"));
+    }
+    mount.appendChild(el("div", "avg-foot", "Across " + avg.count + " reading" + (avg.count === 1 ? "" : "s")));
   }
 
   function renderList() {
@@ -68,36 +121,27 @@
     var empty = $("empty");
     if (!list) return;
     var readings = window.Store.getReadings();
-    list.innerHTML = "";
+    list.replaceChildren();
     if (readings.length === 0) {
       if (empty) empty.hidden = false;
       return;
     }
     if (empty) empty.hidden = true;
     readings.forEach(function (r) {
-      var li = document.createElement("li");
-      li.className = "reading";
-      var pulse = r.pulse != null ? " · " + r.pulse + " bpm" : "";
-      var note = r.note ? "<div class=\"reading-note\">" + escapeHtml(r.note) + "</div>" : "";
-      li.innerHTML =
-        "<div class=\"reading-main\">" +
-          "<span class=\"reading-values\">" + escapeHtml(r.systolic) + "/" + escapeHtml(r.diastolic) + "</span>" +
-          "<span class=\"reading-pulse\">" + escapeHtml(pulse) + "</span>" +
-        "</div>" +
-        "<div class=\"reading-meta\">" + escapeHtml(window.BP.formatWhen(r.ts)) + "</div>" +
-        note +
-        "<button type=\"button\" class=\"reading-delete\" data-id=\"" + escapeHtml(r.id) + "\" aria-label=\"Delete reading\">×</button>";
+      var li = el("li", "reading");
+      var main = el("div", "reading-main");
+      main.appendChild(el("span", "reading-values", r.systolic + "/" + r.diastolic));
+      main.appendChild(el("span", "reading-pulse", r.pulse != null ? " · " + r.pulse + " bpm" : ""));
+      li.appendChild(main);
+      li.appendChild(el("div", "reading-meta", window.BP.formatWhen(r.ts)));
+      if (r.note) li.appendChild(el("div", "reading-note", r.note));
+      var btn = el("button", "reading-delete", "×");
+      btn.type = "button";
+      btn.setAttribute("data-id", r.id);
+      btn.setAttribute("aria-label", "Delete reading");
+      li.appendChild(btn);
       list.appendChild(li);
     });
-  }
-
-  function escapeHtml(s) {
-    return String(s)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
   }
 
   function renderAll() {
@@ -107,6 +151,7 @@
 
   function boot() {
     window.Theme.apply(window.Theme.current());
+    syncThemeChrome();
 
     var status = $("status");
     if (status && !window.Store.isPersistent()) {
@@ -117,17 +162,57 @@
     if (scrim) scrim.addEventListener("click", closeSheet);
     var aboutBtn = $("nav-about");
     if (aboutBtn) aboutBtn.addEventListener("click", function () { showSheet("sheet-about"); });
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") closeSheet();
-    });
-
-    if (window.SeclusaThemeSheet) {
-      window.SeclusaThemeSheet.wire({
-        getMode: function () { return window.Theme.current(); },
-        setMode: function (mode) { window.Theme.set(mode); },
-        showSheet: showSheet
-      });
+    var themeBtn = $("theme-toggle");
+    if (themeBtn) {
+      themeBtn.addEventListener("click", function () { showSheet("sheet-theme"); });
     }
+    var themeChips = document.querySelectorAll("[data-theme-opt]");
+    themeChips.forEach(function (chip, index) {
+      chip.addEventListener("click", function () {
+        var mode = chip.getAttribute("data-theme-opt");
+        if (mode !== "light" && mode !== "dark") return;
+        window.Theme.set(mode);
+        syncThemeChrome();
+      });
+      chip.addEventListener("keydown", function (e) {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "Home" && e.key !== "End") return;
+        e.preventDefault();
+        var next = index;
+        if (e.key === "ArrowLeft") next = (index - 1 + themeChips.length) % themeChips.length;
+        else if (e.key === "ArrowRight") next = (index + 1) % themeChips.length;
+        else if (e.key === "Home") next = 0;
+        else next = themeChips.length - 1;
+        themeChips[next].focus();
+      });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        if (passwordDialogOpen()) return;
+        closeSheet();
+        return;
+      }
+      if (e.key !== "Tab" || !openSheetId || passwordDialogOpen()) return;
+      var sheet = $(openSheetId);
+      if (!sheet) return;
+      var list = sheetControls(sheet);
+      if (!list.length) return;
+      var first = list[0];
+      var last = list[list.length - 1];
+      var active = document.activeElement;
+      if (e.shiftKey && (active === first || !sheet.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !sheet.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+    window.addEventListener("storage", function (e) {
+      if (!e.key || e.key === "bp.readings" || e.key === "bp.settings") renderAll();
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") renderAll();
+    });
 
     // default "when" to now
     var whenInput = $("f-when");
@@ -181,6 +266,8 @@
         if (window.Store.removeReading(id)) {
           toast("Deleted.");
           renderAll();
+        } else {
+          toast("Could not delete.");
         }
       });
     }
@@ -370,7 +457,7 @@
       try {
         var prepared = await preparePayload(encrypted);
         if (!prepared) return;
-        var blob = new Blob([prepared.text], { type: "application/json" });
+        var blob = new Blob([prepared.text], { type: prepared.type || "application/json" });
         var how = await SB.saveBlob(blob, prepared.name);
         if (how === null) return;
         markBackupDone();
@@ -459,8 +546,16 @@
         ctx.fillText("Page " + (pageIndex + 1) + " of " + pageCount, padX, y);
         y += lineH;
       }
+      var maxW = width - padX * 2;
       for (var i = 0; i < lines.length; i++) {
-        ctx.fillText(lines[i], padX, y);
+        var text = String(lines[i] == null ? "" : lines[i]);
+        if (ctx.measureText(text).width > maxW) {
+          while (text.length > 1 && ctx.measureText(text + "…").width > maxW) {
+            text = text.slice(0, -1);
+          }
+          text = text + "…";
+        }
+        ctx.fillText(text, padX, y);
         y += lineH;
       }
       return canvas;

@@ -3,10 +3,12 @@
 A small, private blood pressure log. Readings stay in the browser and are not
 sent anywhere. Loading the app, and refreshing it while online, only fetches
 this app's own files from the site you opened. After that it works offline.
+The page CSP asks for Trusted Types for scripts, so markup is built with DOM
+APIs rather than HTML strings.
 
 ## What it does
 
-- Version 0.2.1
+- Version 0.2.4
 - Record a reading: systolic, diastolic, pulse (optional), when, and a short note.
 - See the average across all recorded readings (systolic, diastolic, pulse).
 - Delete individual readings, or clear everything.
