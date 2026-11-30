@@ -73,12 +73,6 @@
     current: current,
     set: set,
     paintBackground: paintBackground,
-    paintModeChrome: paintModeChrome,
-    paintBgChrome: function () { /* no background swatches */ },
-    setBackground: function () {
-      syncSky(resolve(current()));
-      return resolve(current()) === "dark" ? "grid" : "white";
-    },
-    setCustomBackground: function () { return "#ffffff"; }
+    paintModeChrome: paintModeChrome
   };
 })();

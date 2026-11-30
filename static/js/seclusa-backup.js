@@ -165,20 +165,28 @@ function downloadBlob(blob, filename) {
    Returns "picker" | "download" | null (user cancelled the picker). */
 async function saveBlob(blob, filename, types) {
   if (typeof window !== "undefined" && typeof window.showSaveFilePicker === "function") {
+    let fh = null;
     try {
-      const fh = await window.showSaveFilePicker({
+      fh = await window.showSaveFilePicker({
         suggestedName: filename,
         types: types || [{
           description: "Backup",
           accept: { "application/json": [".json"] },
         }],
       });
-      const w = await fh.createWritable();
-      await w.write(blob);
-      await w.close();
-      return "picker";
     } catch (e) {
       if (e && e.name === "AbortError") return null;
+    }
+    if (fh) {
+      const w = await fh.createWritable();
+      try {
+        await w.write(blob);
+        await w.close();
+      } catch (e) {
+        try { await w.abort(); } catch (err) { }
+        throw e;
+      }
+      return "picker";
     }
   }
   downloadBlob(blob, filename);

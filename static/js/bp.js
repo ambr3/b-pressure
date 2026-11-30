@@ -74,6 +74,14 @@
     }
   }
 
+  function formatPrintWhen(ts) {
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return "";
+    var p = function (x) { return String(x).padStart(2, "0"); };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) +
+      " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+
   function toLocalInput(ts) {
     var d = new Date(ts);
     if (isNaN(d.getTime())) return "";
@@ -109,7 +117,7 @@
     var printed = options && options.printedAt != null ? options.printedAt : Date.now();
     var lines = [];
     lines.push("Seclusa BP");
-    lines.push("Printed: " + formatWhen(printed));
+    lines.push("Printed: " + (formatPrintWhen(printed) || formatWhen(printed)));
     lines.push("Readings: " + list.length);
     lines.push(formatAverageLine(average(list)));
     lines.push("");
@@ -125,7 +133,7 @@
       var pulse = r.pulse == null ? "—" : String(r.pulse);
       var note = String(r.note || "").replace(/\s+/g, " ").trim();
       lines.push(
-        pad(formatWhen(r.ts) || "—", 22) + "  " +
+        pad(formatPrintWhen(r.ts) || "—", 22) + "  " +
         pad(r.systolic, 3, true) + "  " +
         pad(r.diastolic, 3, true) + "  " +
         pad(pulse, 5, true) + "  " + note

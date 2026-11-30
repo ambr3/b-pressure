@@ -20,7 +20,7 @@
  *     they hard-reload: new hashes, old bytes.
  */
 
-const VERSION = "0.2.5";
+const VERSION = "0.2.10";
 const CACHE_PREFIX = "seclusa-bp-";
 const CACHE = `${CACHE_PREFIX}v${VERSION}`;
 const LEGACY_CACHES = [
@@ -85,15 +85,22 @@ async function cachedShell(request) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(request);
   if (hit) return hit;
-  const offline = await cache.match("./offline.html");
-  if (offline) return offline;
-  return cache.match("./");
+  const index = (await cache.match("./")) || (await cache.match("./index.html"));
+  if (index) return index;
+  return cache.match("./offline.html");
 }
 
 const REQUIRED = [
+  "./",
   "./index.html",
   "./offline.html",
+  "./static/js/theme-boot.js?v=" + VERSION,
+  "./static/js/theme.js?v=" + VERSION,
+  "./static/js/store.js?v=" + VERSION,
+  "./static/js/seclusa-backup.js?v=" + VERSION,
+  "./static/js/bp.js?v=" + VERSION,
   "./static/js/app.js?v=" + VERSION,
+  "./static/css/seclusa-base.css?v=" + VERSION,
   "./static/css/app.css?v=" + VERSION,
 ];
 

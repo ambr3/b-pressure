@@ -11,7 +11,11 @@
   function readPref() {
     try {
       var v = localStorage.getItem(KEY_THEME);
-      return v === "light" || v === "dark" ? v : null;
+      if (v === "light" || v === "dark") return v;
+      var raw = localStorage.getItem("bp.settings");
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      return parsed && (parsed.theme === "light" || parsed.theme === "dark") ? parsed.theme : null;
     } catch (err) {
       return null;
     }

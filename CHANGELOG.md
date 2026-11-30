@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.2.10] - 2026-11-30
+
+- Service worker registers under Trusted Types, so offline install works in Chrome.
+- A full log no longer drops a newer reading when you add an older one.
+- Unreadable saved readings are kept aside instead of deleted, and a far-ahead reading says it was removed.
+- Printable copies use a fixed date and time that is not cut off.
+- An encrypted backup asks you to share or save it after the password, so the file is not thrown away.
+- Offline install refuses to finish if a script the app needs is missing, and a missed page falls back to the cached app.
+
+## [0.2.9] - 2026-11-30
+
+- Menu, Theme, Backup, and About float as squircle cards instead of rising from the bottom.
+
+## [0.2.8] - 2026-11-30
+
+- Footer is back: GPL-3.0, made with love, and the version.
+
+## [0.2.7] - 2026-11-30
+
+- Backup, Theme, and About use the same squircle cards as the menu.
+
+## [0.2.6] - 2026-11-30
+
+- Theme, Backup, About, and Clear live in the menu as squircle cards. The bottom bar is gone.
+
 ## [0.2.5] - 2026-11-30
 
 - Simplified README in plain English and added hobbyist/AI disclaimer.

@@ -7,6 +7,7 @@ A private blood pressure log for your phone or computer.
 - Delete single readings or clear everything.
 - Save or share a backup (with optional password protection), restore from a backup, or download a printable copy.
 - Works offline once loaded and can be added to your home screen. No accounts, no adverts, and your readings stay on your device.
+- Readings are stored in this browser only. On GitHub Pages that storage is shared with other pages on `ambr3.github.io`, so keep a backup if you use more than one Seclusa app there.
 - Open: https://ambr3.github.io/b-pressure/
 
 ## Licence

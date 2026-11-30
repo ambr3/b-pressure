@@ -14,9 +14,10 @@
 
   var openSheetId = null;
   var SHEET_FOCUS = {
-    "sheet-theme": "theme-toggle",
-    "sheet-backup": "nav-backup",
-    "sheet-about": "nav-about"
+    "sheet-menu": "btn-menu",
+    "sheet-theme": "btn-menu",
+    "sheet-backup": "btn-menu",
+    "sheet-about": "btn-menu"
   };
 
   function el(tag, className, text) {
@@ -39,13 +40,20 @@
   function syncThemeChrome() {
     if (window.Theme && window.Theme.paintModeChrome) window.Theme.paintModeChrome();
     if (window.Theme && window.Theme.paintBackground) window.Theme.paintBackground();
-    var btn = $("theme-toggle");
-    if (btn) btn.setAttribute("aria-pressed", "false");
   }
 
-  function passwordDialogOpen() {
+  function modalOpen() {
     var dlg = $("dlg-password");
-    return !!(dlg && dlg.open);
+    var ready = $("dlg-ready");
+    return !!((dlg && dlg.open) || (ready && ready.open));
+  }
+
+  function parkSheet(park) {
+    if (!openSheetId) return;
+    var sheet = $(openSheetId);
+    if (!sheet) return;
+    sheet.inert = !!park;
+    sheet.setAttribute("aria-modal", park ? "false" : "true");
   }
 
   function showSheet(id) {
@@ -63,6 +71,8 @@
       var focus = sheet.querySelector("button, input, select, textarea, a[href]");
       if (focus) focus.focus();
     }
+    var menuBtn = $("btn-menu");
+    if (menuBtn) menuBtn.setAttribute("aria-expanded", id === "sheet-menu" ? "true" : "false");
   }
 
   function closeSheet(opts) {
@@ -79,6 +89,8 @@
     openSheetId = null;
     var scrim = $("scrim");
     if (scrim) scrim.classList.remove("open");
+    var menuBtn = $("btn-menu");
+    if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
     if (was && (!opts || opts.returnFocus !== false)) {
       var button = $(SHEET_FOCUS[was] || "");
       if (button) button.focus();
@@ -147,6 +159,12 @@
   function renderAll() {
     renderAverage();
     renderList();
+    var status = $("status");
+    var message = window.Store.takeNotice && window.Store.takeNotice();
+    if (status && message && window.Store.isPersistent()) {
+      status.textContent = message;
+      status.classList.add("warn");
+    }
   }
 
   function boot() {
@@ -160,6 +178,8 @@
 
     var scrim = $("scrim");
     if (scrim) scrim.addEventListener("click", closeSheet);
+    var menuBtn = $("btn-menu");
+    if (menuBtn) menuBtn.addEventListener("click", function () { showSheet("sheet-menu"); });
     var aboutBtn = $("nav-about");
     if (aboutBtn) aboutBtn.addEventListener("click", function () { showSheet("sheet-about"); });
     var themeBtn = $("theme-toggle");
@@ -187,11 +207,11 @@
     });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
-        if (passwordDialogOpen()) return;
+        if (modalOpen()) return;
         closeSheet();
         return;
       }
-      if (e.key !== "Tab" || !openSheetId || passwordDialogOpen()) return;
+      if (e.key !== "Tab" || !openSheetId || modalOpen()) return;
       var sheet = $(openSheetId);
       if (!sheet) return;
       var list = sheetControls(sheet);
@@ -208,7 +228,10 @@
       }
     });
     window.addEventListener("storage", function (e) {
-      if (!e.key || e.key === "bp.readings" || e.key === "bp.settings") renderAll();
+      if (!e.key || e.key === "bp.readings" || e.key === "bp.settings") {
+        renderAll();
+        if (e.key === "bp.readings") toast("Readings were updated in another tab.");
+      }
     });
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") renderAll();
@@ -246,7 +269,8 @@
           note: note
         });
         if (!result.added) {
-          toast(result.duplicate ? "Already recorded." : "Could not save.");
+          if (result.full) toast("The log is full. This reading is older than the ones already kept.");
+          else toast(result.duplicate ? "Already recorded." : "Could not save.");
           return;
         }
         toast("Reading added.");
@@ -281,6 +305,7 @@
         if (form) form.reset();
         if (whenInput) whenInput.value = window.BP.toLocalInput(Date.now());
         toast("All data cleared.");
+        closeSheet();
         renderAll();
       });
     }
@@ -338,6 +363,7 @@
           settled = true;
           input.value = "";
           cleanup();
+          parkSheet(false);
           if (dlg.open) dlg.close();
           resolve(v);
         }
@@ -354,6 +380,7 @@
           }
         };
         if (dlg.open) dlg.close();
+        parkSheet(true);
         dlg.showModal();
         setTimeout(function () { input.focus(); }, 50);
       });
@@ -423,6 +450,73 @@
 
     var backupBusy = false;
 
+    function promptReady(prepared, prefer) {
+      return new Promise(function (resolve) {
+        var dlg = $("dlg-ready");
+        if (!dlg || !SB) {
+          resolve(prefer === "save" ? "save" : "share");
+          return;
+        }
+        $("ready-text").textContent = "This backup is encrypted. Share or save it now. Closing this throws the file away.";
+        var shareBtn = $("ready-share");
+        var saveBtn = $("ready-save");
+        var canShare = typeof navigator.share === "function";
+        if (shareBtn) shareBtn.hidden = !canShare;
+        var settled = false;
+        function cleanup() {
+          dlg.removeEventListener("cancel", onCancel);
+          dlg.removeEventListener("close", onClose);
+          if (shareBtn) shareBtn.onclick = null;
+          if (saveBtn) saveBtn.onclick = null;
+          $("ready-cancel").onclick = null;
+        }
+        function finish(value) {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          parkSheet(false);
+          if (dlg.open) dlg.close();
+          resolve(value);
+        }
+        function onCancel() { finish(null); }
+        function onClose() { if (!dlg.open) finish(null); }
+        dlg.addEventListener("cancel", onCancel);
+        dlg.addEventListener("close", onClose);
+        if (shareBtn) {
+          shareBtn.onclick = async function () {
+            var file = new File([prepared.text], prepared.name, { type: prepared.type });
+            var result = await SB.shareFile(file);
+            if (result === "shared") finish("shared");
+            else if (result !== "abort") toast("Sharing isn’t available. Tap Save.");
+          };
+        }
+        if (saveBtn) {
+          saveBtn.onclick = async function () {
+            var blob = new Blob([prepared.text], { type: prepared.type || "application/json" });
+            var how = await SB.saveBlob(blob, prepared.name);
+            if (how) finish(how);
+          };
+        }
+        $("ready-cancel").onclick = function () { finish(null); };
+        parkSheet(true);
+        dlg.showModal();
+        var focus = prefer === "save" || !canShare ? saveBtn : shareBtn;
+        if (focus) focus.focus();
+      });
+    }
+
+    function toastSaved(prepared, how) {
+      markBackupDone();
+      var encrypted = prepared.encrypted;
+      if (how === "shared") {
+        toast(encrypted ? "Encrypted backup shared." : "Backup shared (" + prepared.count + ").");
+      } else if (how === "picker") {
+        toast(encrypted ? "Encrypted backup saved." : "Backup saved (" + prepared.count + ").");
+      } else {
+        toast(encrypted ? "Encrypted backup downloaded." : "Backup downloaded (" + prepared.count + ").");
+      }
+    }
+
     async function shareBackup(encrypted) {
       if (backupBusy) return;
       if (!SB) {
@@ -433,11 +527,15 @@
       try {
         var prepared = await preparePayload(encrypted);
         if (!prepared) return;
+        if (prepared.encrypted) {
+          var outcome = await promptReady(prepared, "share");
+          if (outcome) toastSaved(prepared, outcome);
+          return;
+        }
         var file = new File([prepared.text], prepared.name, { type: prepared.type });
         var result = await SB.shareFile(file);
         if (result === "shared") {
-          markBackupDone();
-          toast(prepared.encrypted ? "Encrypted backup shared." : "Backup shared (" + prepared.count + ").");
+          toastSaved(prepared, "shared");
           return;
         }
         if (result === "abort") return;
@@ -457,15 +555,15 @@
       try {
         var prepared = await preparePayload(encrypted);
         if (!prepared) return;
+        if (prepared.encrypted) {
+          var outcome = await promptReady(prepared, "save");
+          if (outcome) toastSaved(prepared, outcome);
+          return;
+        }
         var blob = new Blob([prepared.text], { type: prepared.type || "application/json" });
         var how = await SB.saveBlob(blob, prepared.name);
         if (how === null) return;
-        markBackupDone();
-        if (how === "picker") {
-          toast(prepared.encrypted ? "Encrypted backup saved." : "Backup saved (" + prepared.count + ").");
-        } else {
-          toast(prepared.encrypted ? "Encrypted backup downloaded." : "Backup downloaded (" + prepared.count + ").");
-        }
+        toastSaved(prepared, how);
       } finally {
         backupBusy = false;
       }
@@ -584,15 +682,20 @@
         }
         var stamp = printStamp();
         var saved = 0;
+        var viaPicker = false;
         for (var p = 0; p < pages.length; p++) {
           var canvas = renderPrintPage(pages[p], p, pages.length);
           if (!canvas) {
-            toast("Could not draw the image.");
+            toast(saved
+              ? saved + (saved === 1 ? " page saved. " : " pages saved. ") + "Could not draw the next one."
+              : "Could not draw the image.");
             return;
           }
           var blob = await canvasToBlob(canvas);
           if (!blob) {
-            toast("Could not create the image.");
+            toast(saved
+              ? saved + (saved === 1 ? " page saved. " : " pages saved. ") + "Could not create the next one."
+              : "Could not create the image.");
             return;
           }
           var name = pages.length === 1
@@ -602,12 +705,16 @@
             description: "PNG image",
             accept: { "image/png": [".png"] }
           }]);
-          if (how === null) return;
+          if (how === null) {
+            if (saved) toast(saved + (saved === 1 ? " page saved. The rest was cancelled." : " pages saved. The rest was cancelled."));
+            return;
+          }
           saved++;
+          if (how === "picker") viaPicker = true;
         }
-        toast(saved === 1
-          ? "Printable image downloaded."
-          : "Printable images downloaded (" + saved + " pages).");
+        toast(viaPicker
+          ? (saved === 1 ? "Printable image saved." : "Printable images saved (" + saved + " pages).")
+          : (saved === 1 ? "Printable image downloaded." : "Printable images downloaded (" + saved + " pages)."));
       } finally {
         backupBusy = false;
       }
@@ -732,7 +839,19 @@
     renderAll();
 
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
-      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(function () {});
+      try {
+        var swUrl = "./sw.js";
+        if (window.trustedTypes && window.trustedTypes.createPolicy) {
+          var policy = window.trustedTypes.createPolicy("bp", {
+            createScriptURL: function (value) {
+              if (value !== "./sw.js") throw new TypeError("refused");
+              return value;
+            }
+          });
+          swUrl = policy.createScriptURL("./sw.js");
+        }
+        navigator.serviceWorker.register(swUrl, { updateViaCache: "none" }).catch(function () {});
+      } catch (err) { }
     }
   }
 

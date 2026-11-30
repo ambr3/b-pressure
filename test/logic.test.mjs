@@ -109,6 +109,10 @@ test("formatPrintText lists averages and readings newest first", () => {
   assert.ok(newerAt > -1 && olderAt > -1 && newerAt < olderAt);
   assert.match(text, /newer/);
   assert.doesNotMatch(text, /<script>/);
+  const stamped = new Date(2026, 10, 30, 15, 41).getTime();
+  const row = BP.formatPrintText([{ systolic: 118, diastolic: 76, ts: stamped, note: "time" }], { printedAt: stamped });
+  assert.match(row, /2026-11-30 15:41/);
+  assert.doesNotMatch(row, /2026-11-30 15:41\S/);
 });
 
 test("formatPrintText handles an empty list", () => {
@@ -378,6 +382,43 @@ test("importReadings reports full when already at the cap", () => {
   assert.equal(res.added, 0);
   assert.equal(res.full, true);
   assert.equal(Store.getReadings().length, 5000);
+});
+
+test("addReading at the cap keeps a newer row over an older one", () => {
+  const Store = loadStore(makeStorage(false));
+  const existing = [];
+  for (let i = 0; i < 5000; i++) {
+    existing.push({ id: "e" + i, systolic: 120, diastolic: 80, ts: 1000 + i });
+  }
+  Store.setReadings(existing);
+  const older = Store.addReading({ id: "old", systolic: 121, diastolic: 81, ts: 1 });
+  assert.equal(older.added, false);
+  assert.equal(older.full, true);
+  assert.equal(Store.getReadings().some((r) => r.id === "old"), false);
+  const newer = Store.addReading({ id: "new", systolic: 122, diastolic: 82, ts: 999999 });
+  assert.equal(newer.added, true);
+  assert.equal(Store.getReadings().length, 5000);
+  assert.equal(Store.getReadings()[0].id, "new");
+  assert.equal(Store.getReadings().some((r) => r.id === "e0"), false);
+});
+
+test("unreadable readings are kept aside", () => {
+  const storage = makeStorage(false);
+  storage.setItem("bp.readings", "{");
+  const Store = loadStore(storage);
+  assert.equal(Store.getReadings().length, 0);
+  assert.equal(storage.getItem("bp.readings"), null);
+  assert.equal(storage.getItem("bp.readings.bad"), "{");
+  assert.match(Store.takeNotice(), /could not be read/);
+});
+
+test("a stored reading dated too far ahead is removed with a notice", () => {
+  const storage = makeStorage(false);
+  const later = Date.now() + 3 * 24 * 60 * 60 * 1000;
+  storage.setItem("bp.readings", JSON.stringify([{ id: "future", systolic: 120, diastolic: 80, ts: later }]));
+  const Store = loadStore(storage);
+  assert.equal(Store.getReadings().length, 0);
+  assert.match(Store.takeNotice(), /too far ahead/);
 });
 
 test("addReading remints a colliding id", () => {

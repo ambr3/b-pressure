@@ -54,6 +54,18 @@
     delete memory[key];
   }
 
+  var notice = "";
+
+  function note(message) {
+    if (!notice && message) notice = message;
+  }
+
+  function takeNotice() {
+    var message = notice;
+    notice = "";
+    return message;
+  }
+
   function readJSON(key, fallback) {
     var raw = readRaw(key);
     if (raw === null || raw === "") return fallback;
@@ -61,6 +73,12 @@
       var parsed = JSON.parse(raw);
       return parsed === null || parsed === undefined ? fallback : parsed;
     } catch (err) {
+      if (key === KEY_READINGS && raw) {
+        try {
+          if (store) store.setItem(KEY_READINGS + ".bad", raw);
+        } catch (e) { }
+        note("Saved readings could not be read. An unreadable copy is still on this device.");
+      }
       removeRaw(key);
       return fallback;
     }
@@ -183,10 +201,16 @@
     var out = [];
     var taken = Object.create(null);
     var changed = false;
+    var droppedAhead = 0;
     for (var i = 0; i < value.length; i++) {
       var c = cleanReading(value[i]);
-      if (!c || isFuture(c.ts)) {
+      if (!c) {
         changed = true;
+        continue;
+      }
+      if (isFuture(c.ts)) {
+        changed = true;
+        droppedAhead++;
         continue;
       }
       var nextId = stableId(c.id, taken, c.ts, i);
@@ -198,6 +222,11 @@
     if (out.length > MAX_READINGS) {
       out = out.slice(0, MAX_READINGS);
       changed = true;
+    }
+    if (droppedAhead) {
+      note(droppedAhead === 1
+        ? "A reading dated too far ahead was removed."
+        : droppedAhead + " readings dated too far ahead were removed.");
     }
     if (changed && !writeJSON(KEY_READINGS, out)) {
       // Disk rejected the repair — show only rows that already match storage shape.
@@ -227,7 +256,7 @@
     }
     cleaned.sort(function (a, b) { return b.ts - a.ts; });
     if (cleaned.length > MAX_READINGS) cleaned = cleaned.slice(0, MAX_READINGS);
-    writeJSON(KEY_READINGS, cleaned);
+    if (!writeJSON(KEY_READINGS, cleaned)) return null;
     return cleaned;
   }
 
@@ -245,8 +274,17 @@
       }
     }
     c.id = uniqueId(c.id, taken, c.ts);
-    list.unshift(c);
-    if (list.length > MAX_READINGS) list = list.slice(0, MAX_READINGS);
+    list.push(c);
+    list.sort(function (a, b) { return b.ts - a.ts; });
+    if (list.length > MAX_READINGS) {
+      var kept = list.slice(0, MAX_READINGS);
+      var keptNew = false;
+      for (var k = 0; k < kept.length; k++) {
+        if (kept[k].id === c.id) keptNew = true;
+      }
+      if (!keptNew) return { added: false, full: true };
+      list = kept;
+    }
     if (!writeJSON(KEY_READINGS, list)) return { added: false };
     return { added: true, reading: c };
   }
@@ -317,6 +355,7 @@
     setSettings: setSettings,
     getTheme: getTheme,
     setTheme: setTheme,
+    takeNotice: takeNotice,
     clearAll: clearAll,
     isPersistent: function () { return !!store; }
   };
