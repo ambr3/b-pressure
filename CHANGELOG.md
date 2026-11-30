@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.5] - 2026-11-30
+
+- Simplified README in plain English and added hobbyist/AI disclaimer.
+
 ## [0.2.4] - 2026-11-15
 
 - Form vitals row: equal-width columns, shorter labels, clearer spacing.

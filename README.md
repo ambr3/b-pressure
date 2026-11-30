@@ -1,43 +1,22 @@
 # Seclusa BP
 
-A small, private blood pressure log. Readings stay in the browser and are not
-sent anywhere. Loading the app, and refreshing it while online, only fetches
-this app's own files from the site you opened. After that it works offline.
-The page CSP asks for Trusted Types for scripts, so markup is built with DOM
-APIs rather than HTML strings.
+A private blood pressure log for your phone or computer.
 
-## What it does
+- Record systolic, diastolic, optional pulse, date and time, and a short note.
+- See your average across all recorded readings.
+- Delete single readings or clear everything.
+- Save or share a backup (with optional password protection), restore from a backup, or download a printable copy.
+- Works offline once loaded and can be added to your home screen. No accounts, no adverts, and your readings stay on your device.
+- Open: https://ambr3.github.io/b-pressure/
 
-- Version 0.2.4
-- Record a reading: systolic, diastolic, pulse (optional), when, and a short note.
-- See the average across all recorded readings (systolic, diastolic, pulse).
-- Delete individual readings, or clear everything.
-- Share or save readings as JSON (optional encryption), or restore from a file (merges, skipping duplicates). 30-day backup reminder.
-- Download a printable text or image copy of every reading from Backup.
-
-## Usage
-
-Open it, enter a reading, tap Add. To add it to your home screen, open your
-browser's menu and choose "Add to Home Screen".
-
-## HTTP Observatory
-
-GitHub Pages cannot set framing / nosniff response headers, so Observatory grades this **B** — those −20/−5 knobs matter little here (no login, payments, or privileged actions; browsers already type JS/CSS correctly). What actually protects you is already in the pages: no third-party calls, `connect-src 'none'`, no unsafe inline/eval, local-only data. See [reports/http-observatory-2026-11-02.pdf](reports/http-observatory-2026-11-02.pdf).
-
-## Files
-
-- `index.html` — the app shell
-- `offline.html` — fallback when a page is not cached yet
-- `manifest.json` — PWA manifest
-- `sw.js` — service worker (offline-first)
-- `static/` — styles, scripts, icons
-- `reports/` — HTTP Observatory scan PDF
-- `test/logic.test.mjs` — node --test tests for the pure logic
-
-## Running the tests
-
-    ./test.sh
-
-## License
+## Licence
 
 GPL-3.0. See [LICENSE](LICENSE).
+
+## Disclaimer
+
+These projects are built by a hobbyist with AI coding tools, mainly Cursor. I review the code as well as I can, but I'm not a professional software developer, and the code has not been independently security audited.
+
+I've kept these apps static, with no server-side code, to limit the risk. Even so, use them at your own risk. I'd avoid relying on them for anything that handles sensitive data or needs strong security.
+
+The code is open source, so anyone is welcome to read, improve, or fix it. If you spot a security issue or a bug, please open an issue or a pull request.
