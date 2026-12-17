@@ -641,3 +641,138 @@ html[data-theme="light"] .sheet {
   padding: 10px 12px;
   margin: 4px 10px 10px;
 }
+
+/* ================================================================= start-up */
+/*
+ * Start-up screen. Always dark, whatever theme is stored, so it matches the
+ * manifest splash colour and never flashes white. app.js hides it (hideSplash);
+ * the splash-failsafe animation hides it anyway if the script never runs.
+ */
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
+  background: #0a0a0a;
+  color: #f5f5f5;
+  text-align: center;
+  animation: splash-failsafe 0.4s ease 2.8s forwards;
+}
+
+.splash.leaving {
+  animation: splash-leave 0.45s ease forwards;
+  pointer-events: none;
+}
+
+.splash-mark {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  margin-bottom: 18px;
+}
+
+.splash-glow {
+  position: absolute;
+  inset: -60px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(224, 138, 60, 0.38) 0%, rgba(224, 138, 60, 0) 65%);
+  animation: splash-fade 0.7s ease-out both;
+}
+
+.splash-logo {
+  position: relative;
+  display: block;
+  width: 112px;
+  height: 112px;
+  border-radius: 24px;
+  animation: splash-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.splash-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
+  border: 1px solid #e08a3c;
+  opacity: 0;
+  animation: splash-pulse 1.6s ease-out 0.6s infinite;
+}
+
+.splash-orbit {
+  position: absolute;
+  inset: -24px;
+  opacity: 0;
+  animation: splash-orbit 2.4s linear 0.6s infinite, splash-fade 0.3s ease-out 0.6s forwards;
+}
+
+.splash-orbit::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background: #e08a3c;
+}
+
+.splash-name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  animation: splash-rise 0.5s ease-out 0.3s both;
+}
+
+.splash-name span { color: #e08a3c; font-weight: 800; }
+
+.splash-tag {
+  margin: 0;
+  font-size: 13px;
+  color: #9a9a9a;
+  animation: splash-rise 0.5s ease-out 0.7s both;
+}
+
+.splash-spin {
+  width: 20px;
+  height: 20px;
+  margin-top: 26px;
+  border-radius: 50%;
+  border: 2px solid rgba(224, 138, 60, 0.25);
+  border-top-color: #e08a3c;
+  animation: splash-fade 0.4s ease-out 1s both, splash-spin 0.8s linear 1s infinite;
+}
+
+@keyframes splash-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes splash-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes splash-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes splash-pulse {
+  0% { opacity: 0.7; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+@keyframes splash-orbit { to { transform: rotate(360deg); } }
+@keyframes splash-spin { to { transform: rotate(360deg); } }
+@keyframes splash-leave {
+  to { opacity: 0; transform: scale(1.04); visibility: hidden; }
+}
+@keyframes splash-failsafe {
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash * { animation: none !important; }
+  .splash.leaving { animation: none; }
+  .splash-ring, .splash-orbit, .splash-spin { display: none; }
+}

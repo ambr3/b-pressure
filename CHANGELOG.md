@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.11] - 2026-12-17
+
+- Animated start-up screen: logo, name and tagline ease in on a dark background, then fade away. It is skipped with reduced motion.
+- The offline page now sets the dark theme colour, so there is no white flash.
+
 ## [0.2.10] - 2026-11-30
 
 - Service worker registers under Trusted Types, so offline install works in Chrome.

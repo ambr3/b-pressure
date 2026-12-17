@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Seclusa BP">
-  <meta name="version" content="0.2.10">
+  <meta name="version" content="0.2.11">
   <!--
     Permissions-Policy in a <meta> tag is inert. Browsers only honour it as a
     response header. GitHub Pages cannot set that header; intent stays here.
@@ -19,14 +19,25 @@
   <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; child-src 'none'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types bp">
   <title>Seclusa BP</title>
-  <script src="static/js/theme-boot.js?v=0.2.10" integrity="sha256-wW5zzTACSQwObr6Hjn43jtCOtPcTOxExHqZKqo75I6Q=" crossorigin="anonymous"></script>
-  <link rel="stylesheet" href="static/css/seclusa-base.css?v=0.2.10" integrity="sha256-f+E+oQnmDcG/dNMIMXyHIzyiKG6uhYDjCI4kO2n7gSs=" crossorigin="anonymous">
-  <link rel="stylesheet" href="static/css/app.css?v=0.2.10" integrity="sha256-UmFbBEPtOiG0gyHyycyfVxp0Wd4Bo7Fatv05gvY8bWI=" crossorigin="anonymous">
+  <script src="static/js/theme-boot.js?v=0.2.11" integrity="sha256-wW5zzTACSQwObr6Hjn43jtCOtPcTOxExHqZKqo75I6Q=" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="static/css/seclusa-base.css?v=0.2.11" integrity="sha256-f+E+oQnmDcG/dNMIMXyHIzyiKG6uhYDjCI4kO2n7gSs=" crossorigin="anonymous">
+  <link rel="stylesheet" href="static/css/app.css?v=0.2.11" integrity="sha256-eIiRbTCuNPHvIUZlcZjNLGOrWM+eY0bwtQmlJ8nR3BA=" crossorigin="anonymous">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="static/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="static/icons/icon-192.png">
 </head>
 <body>
+<div class="splash" id="splash" aria-hidden="true">
+  <div class="splash-mark">
+    <div class="splash-glow"></div>
+    <div class="splash-ring"></div>
+    <div class="splash-orbit"></div>
+    <img class="splash-logo" src="static/icons/icon-192.png" width="112" height="112" alt="">
+  </div>
+  <h2 class="splash-name"><span>Seclusa</span> BP</h2>
+  <p class="splash-tag">Your readings stay on this device</p>
+  <div class="splash-spin"></div>
+</div>
 <header class="topbar">
   <div class="topbar-row">
     <h1 class="brand"><span class="brand-mark">Seclusa</span> BP</h1>
@@ -83,7 +94,7 @@
       <a href="https://github.com/ambr3/b-pressure" target="_blank" rel="noopener noreferrer">GPL-3.0</a>
       · Made with <span class="heart" role="img" aria-label="love">❤️</span>
       <span class="flag" role="img" aria-label="United Kingdom">🇬🇧</span>
-      · v0.2.10
+      · v0.2.11
     </p>
   </footer>
 </main>
@@ -204,7 +215,7 @@
       <span class="squircle" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 10v6M12 7h.01"/></svg></span>
       <span class="menu-card-copy">
         <span class="menu-card-title">Seclusa BP</span>
-        <span class="menu-card-sub about-version">Version 0.2.10</span>
+        <span class="menu-card-sub about-version">Version 0.2.11</span>
         <span class="menu-card-sub">Log blood pressure on this device. No accounts, no tracking, no servers.</span>
       </span>
     </div>
@@ -250,10 +261,10 @@
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="static/js/seclusa-backup.js?v=0.2.10" integrity="sha256-ZtvY+EtHCW2qNkEtiVfa7PprPRh8EPzgMcWuPdrx3C0=" crossorigin="anonymous"></script>
-<script src="static/js/store.js?v=0.2.10" integrity="sha256-WTCcaTEARFpDpjVGD3t0fY7yelt+dcV87JU+ZqunjOY=" crossorigin="anonymous"></script>
-<script src="static/js/theme.js?v=0.2.10" integrity="sha256-J0hQX4igjGufXUafv6YaH4Bc97CHnlFmPX8suKhCHk8=" crossorigin="anonymous"></script>
-<script src="static/js/bp.js?v=0.2.10" integrity="sha256-TlR76sPE+GLol9YTqmfsdL2WGodQb6AuhAib2pzB0wY=" crossorigin="anonymous"></script>
-<script src="static/js/app.js?v=0.2.10" integrity="sha256-qdnX/pU9kMhfhE/CW4ppP6BIiHO7LLzDtXkS7OzedcM=" crossorigin="anonymous"></script>
+<script src="static/js/seclusa-backup.js?v=0.2.11" integrity="sha256-ZtvY+EtHCW2qNkEtiVfa7PprPRh8EPzgMcWuPdrx3C0=" crossorigin="anonymous"></script>
+<script src="static/js/store.js?v=0.2.11" integrity="sha256-WTCcaTEARFpDpjVGD3t0fY7yelt+dcV87JU+ZqunjOY=" crossorigin="anonymous"></script>
+<script src="static/js/theme.js?v=0.2.11" integrity="sha256-J0hQX4igjGufXUafv6YaH4Bc97CHnlFmPX8suKhCHk8=" crossorigin="anonymous"></script>
+<script src="static/js/bp.js?v=0.2.11" integrity="sha256-TlR76sPE+GLol9YTqmfsdL2WGodQb6AuhAib2pzB0wY=" crossorigin="anonymous"></script>
+<script src="static/js/app.js?v=0.2.11" integrity="sha256-dVCvBCGotQOsXa7SwPJEzN94uiXEgW8WDK59jWUbtE4=" crossorigin="anonymous"></script>
 </body>
 </html>

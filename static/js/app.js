@@ -167,6 +167,24 @@
     }
   }
 
+  var SPLASH_MIN_MS = 1800;
+
+  // Keeps the start-up screen up for SPLASH_MIN_MS from page start so the
+  // animation can play, then eases it away. Reduced motion skips both.
+  function hideSplash() {
+    var splash = $("splash");
+    if (!splash) return;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var wait = reduce ? 0 : Math.max(0, SPLASH_MIN_MS - Math.round(performance.now()));
+    window.setTimeout(function () {
+      var gone = function () { splash.hidden = true; };
+      if (reduce) { gone(); return; }
+      splash.classList.add("leaving");
+      splash.addEventListener("animationend", function (e) { if (e.target === splash) gone(); });
+      window.setTimeout(gone, 700);
+    }, wait);
+  }
+
   function boot() {
     window.Theme.apply(window.Theme.current());
     syncThemeChrome();
@@ -837,6 +855,7 @@
     }
 
     renderAll();
+    hideSplash();
 
     if ("serviceWorker" in navigator && location.protocol !== "file:") {
       try {
